@@ -4,7 +4,7 @@ import random
 import pygame
 
 sys.path.insert(0, ".")
-from gesture_mock import MockGestureProvider
+from gesture_mediapipe import MediaPipeGestureProvider
 
 from game.player import Player
 from game.enemy import Enemy
@@ -128,7 +128,7 @@ def main():
     big_font = pygame.font.SysFont("Consolas", 30, bold=True)
     title_font = pygame.font.SysFont("Consolas", 52, bold=True)
 
-    gesture = MockGestureProvider()
+    gesture = MediaPipeGestureProvider()
     player = Player(WIDTH, HEIGHT)
     player_group = pygame.sprite.GroupSingle(player)
     bullet_group = pygame.sprite.Group()
@@ -213,6 +213,20 @@ def main():
         for p in particles:
             p.draw(game_surf)
         draw_hud(game_surf, font, big_font, score, hp, level)
+
+        # 웹캠 오버레이 (우하단 160×120)
+        if hasattr(gesture, "get_frame"):
+            cam_frame = gesture.get_frame()
+            if cam_frame is not None:
+                cam_w, cam_h = 160, 120
+                cam_surf = pygame.transform.scale(
+                    pygame.surfarray.make_surface(cam_frame.swapaxes(0, 1)),
+                    (cam_w, cam_h)
+                )
+                ox = WIDTH - cam_w - 8
+                oy = HEIGHT - cam_h - 8
+                pygame.draw.rect(game_surf, (60, 130, 220), (ox - 2, oy - 2, cam_w + 4, cam_h + 4), 2)
+                game_surf.blit(cam_surf, (ox, oy))
 
         screen.blit(game_surf, (dx, dy))
         if game_over:
