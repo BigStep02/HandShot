@@ -1,7 +1,6 @@
 import pygame
 from gesture_provider import GestureProvider
 
-
 class MockGestureProvider(GestureProvider):
     """
     키보드로 손 제스처를 흉내내는 개발용 Mock.

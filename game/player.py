@@ -4,43 +4,69 @@ from game.bullet import Bullet
 
 
 class Player(pygame.sprite.Sprite):
-    WIDTH = 40
-    HEIGHT = 60
-    COLOR = (100, 180, 255)
-    FIRE_COOLDOWN = 15  # 프레임 수
+    W, H = 44, 52
+    FIRE_COOLDOWN = 15
 
     def __init__(self, screen_w: int, screen_h: int):
         super().__init__()
         self.screen_w = screen_w
         self.screen_h = screen_h
-
-        self.image = pygame.Surface((self.WIDTH, self.HEIGHT), pygame.SRCALPHA)
-        pygame.draw.rect(self.image, self.COLOR, (0, 0, self.WIDTH, self.HEIGHT), border_radius=8)
+        self.image = self._build()
         self.rect = self.image.get_rect(midbottom=(screen_w // 2, screen_h - 20))
-
         self.angle = 90.0
         self._cooldown = 0
 
+    @classmethod
+    def _build(cls):
+        w, h = cls.W, cls.H
+        surf = pygame.Surface((w, h), pygame.SRCALPHA)
+
+        body = [
+            (w // 2,          2),
+            (w - 2,      h - 8),
+            (w * 3 // 4, h - 20),
+            (w // 2,     h - 6),
+            (w // 4,     h - 20),
+            (2,          h - 8),
+        ]
+        pygame.draw.polygon(surf, (40, 120, 200), body)
+        pygame.draw.polygon(surf, (100, 190, 255), body, 2)
+
+        cockpit = [
+            (w // 2,      8),
+            (w // 2 + 9,  h // 3),
+            (w // 2 - 9,  h // 3),
+        ]
+        pygame.draw.polygon(surf, (170, 235, 255), cockpit)
+
+        glow = pygame.Surface((w, h), pygame.SRCALPHA)
+        for r in range(4, 14, 2):
+            alpha = max(0, 160 - r * 12)
+            pygame.draw.circle(glow, (255, 140, 60, alpha), (w // 2, h - 8), r)
+        surf.blit(glow, (0, 0))
+
+        return surf
+
     def update(self, gesture: dict, bullet_group: pygame.sprite.Group):
-        # 좌우 이동
         self.rect.centerx = int(gesture["x"] * self.screen_w)
-        self.rect.centerx = max(self.WIDTH // 2, min(self.screen_w - self.WIDTH // 2, self.rect.centerx))
-
+        self.rect.centerx = max(self.W // 2, min(self.screen_w - self.W // 2, self.rect.centerx))
         self.angle = gesture["angle"]
-
-        # 발사 쿨다운
         if self._cooldown > 0:
             self._cooldown -= 1
-
         if gesture["fire"] and self._cooldown == 0:
-            bullet = Bullet(self.rect.centerx, self.rect.top, self.angle)
-            bullet_group.add(bullet)
+            bullet_group.add(Bullet(self.rect.centerx, self.rect.top, self.angle))
             self._cooldown = self.FIRE_COOLDOWN
 
     def draw_aim(self, surface: pygame.Surface):
-        """조준선 표시"""
+        ox, oy = self.rect.centerx, self.rect.top
         rad = math.radians(self.angle)
-        length = 60
-        end_x = self.rect.centerx + math.cos(rad) * length
-        end_y = self.rect.top - math.sin(rad) * length
-        pygame.draw.line(surface, (255, 80, 80), self.rect.center, (int(end_x), int(end_y)), 2)
+        dx, dy = math.cos(rad), -math.sin(rad)
+        pos = 0
+        while pos < 80:
+            end = min(pos + 10, 80)
+            pygame.draw.line(
+                surface, (255, 80, 80),
+                (int(ox + dx * pos), int(oy + dy * pos)),
+                (int(ox + dx * end), int(oy + dy * end)), 2,
+            )
+            pos += 16
