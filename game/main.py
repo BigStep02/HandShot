@@ -17,6 +17,7 @@ ENEMY_SPAWN_INTERVAL_MIN = 16
 BG_COLOR = (8, 8, 20)
 TEXT_COLOR = (210, 225, 255)
 
+
 class Star:
     def __init__(self):
         self.x = random.uniform(0, WIDTH)
@@ -41,6 +42,7 @@ class Star:
     def draw(self, surf):
         b = self.bright
         pygame.draw.circle(surf, (b, b, min(b + 30, 255)), (int(self.x), int(self.y)), self.r)
+
 
 class Particle:
     def __init__(self, x, y, color):
@@ -74,8 +76,47 @@ def _blit_cx(surf, text_surf, cx, y):
     surf.blit(text_surf, text_surf.get_rect(centerx=cx, top=y))
 
 
-def draw_hud(surf, font, big_font, score, hp, level):
-    # 점수 / 레벨 패널 (왼쪽 상단)
+def draw_menu(surf, title_font, big_font, font, stars, selected):
+    surf.fill(BG_COLOR)
+    for s in stars:
+        s.draw(surf)
+
+    cx = WIDTH // 2
+    cy = HEIGHT // 2
+
+    # 타이틀
+    _blit_cx(surf, title_font.render("HANDSHOT", True, (120, 220, 255)), cx, cy - 160)
+
+    # 모드 패널
+    panel = pygame.Surface((320, 160), pygame.SRCALPHA)
+    pygame.draw.rect(panel, (0, 20, 50, 180), (0, 0, 320, 160), border_radius=14)
+    pygame.draw.rect(panel, (60, 130, 220, 140), (0, 0, 320, 160), 1, border_radius=14)
+    surf.blit(panel, (cx - 160, cy - 50))
+
+    # 1P 옵션
+    p1_color = (120, 220, 255) if selected == 1 else (70, 100, 150)
+    p1_bg = (20, 50, 100, 180) if selected == 1 else (0, 0, 0, 0)
+    if selected == 1:
+        hl = pygame.Surface((280, 48), pygame.SRCALPHA)
+        pygame.draw.rect(hl, p1_bg, (0, 0, 280, 48), border_radius=8)
+        surf.blit(hl, (cx - 140, cy - 36))
+    _blit_cx(surf, big_font.render("[ 1 ]  1 PLAYER", True, p1_color), cx, cy - 30)
+
+    # 2P 옵션
+    p2_color = (255, 200, 60) if selected == 2 else (120, 90, 30)
+    p2_bg = (80, 60, 10, 180) if selected == 2 else (0, 0, 0, 0)
+    if selected == 2:
+        hl = pygame.Surface((280, 48), pygame.SRCALPHA)
+        pygame.draw.rect(hl, p2_bg, (0, 0, 280, 48), border_radius=8)
+        surf.blit(hl, (cx - 140, cy + 18))
+    _blit_cx(surf, big_font.render("[ 2 ]  2 PLAYERS", True, p2_color), cx, cy + 24)
+
+    # 안내
+    hint_color = (70, 90, 130)
+    _blit_cx(surf, font.render("↑ ↓ to select   ENTER or number key to start", True, hint_color), cx, cy + 100)
+
+
+def draw_hud(surf, font, big_font, score, hp, level, mode):
     panel = pygame.Surface((175, 58), pygame.SRCALPHA)
     pygame.draw.rect(panel, (0, 20, 50, 160), (0, 0, 175, 58), border_radius=10)
     pygame.draw.rect(panel, (60, 130, 220, 120), (0, 0, 175, 58), 1, border_radius=10)
@@ -83,7 +124,6 @@ def draw_hud(surf, font, big_font, score, hp, level):
     surf.blit(big_font.render(f"{score:06d}", True, (120, 220, 255)), (16, 12))
     surf.blit(font.render(f"LEVEL  {level}", True, (160, 200, 255)), (16, 40))
 
-    # HP 바 (오른쪽 상단)
     bx, by, bw, bh = WIDTH - 175, 8, 165, 18
     hp_panel = pygame.Surface((bw + 10, bh + 28), pygame.SRCALPHA)
     pygame.draw.rect(hp_panel, (0, 20, 50, 160), (0, 0, bw + 10, bh + 28), border_radius=10)
@@ -97,13 +137,22 @@ def draw_hud(surf, font, big_font, score, hp, level):
         pygame.draw.rect(surf, hc, (bx, by + 4, int(bw * ratio), bh), border_radius=4)
     surf.blit(font.render(f"HP  {hp}%", True, TEXT_COLOR), (bx, by + bh + 8))
 
+    if mode == 2:
+        hint = font.render("P1: A/D  ←/→  SPACE     P2: J/L  ↑/↓  ENTER", True, (70, 90, 130))
+        surf.blit(hint, hint.get_rect(centerx=WIDTH // 2, bottom=HEIGHT - 4))
+
+
+def draw_player_label(surf, font, player, label, color):
+    lbl = font.render(label, True, color)
+    surf.blit(lbl, lbl.get_rect(centerx=player.rect.centerx, bottom=player.rect.top - 4))
+
 
 def draw_game_over(surf, title_font, font, score, level):
     overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
     overlay.fill((0, 0, 0, 190))
     surf.blit(overlay, (0, 0))
 
-    pw, ph = 420, 260
+    pw, ph = 420, 280
     px, py = (WIDTH - pw) // 2, (HEIGHT - ph) // 2
     panel = pygame.Surface((pw, ph), pygame.SRCALPHA)
     pygame.draw.rect(panel, (5, 8, 28, 230), (0, 0, pw, ph), border_radius=18)
@@ -117,6 +166,33 @@ def draw_game_over(surf, title_font, font, score, level):
     _blit_cx(surf, font.render("press ESC to quit", True, (90, 115, 160)), cx, py + 210)
 
 
+def run_menu(screen, clock, title_font, big_font, font, stars) -> int:
+    """모드 선택 화면. 1 또는 2를 반환."""
+    selected = 1
+    while True:
+        clock.tick(FPS)
+
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                sys.exit()
+            if event.type == pygame.KEYDOWN:
+                if event.key in (pygame.K_UP, pygame.K_DOWN):
+                    selected = 2 if selected == 1 else 1
+                elif event.key == pygame.K_1:
+                    return 1
+                elif event.key == pygame.K_2:
+                    return 2
+                elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+                    return selected
+
+        for s in stars:
+            s.update()
+
+        draw_menu(screen, title_font, big_font, font, stars, selected)
+        pygame.display.flip()
+
+
 def main():
     pygame.init()
     screen = pygame.display.set_mode((WIDTH, HEIGHT))
@@ -127,13 +203,26 @@ def main():
     big_font = pygame.font.SysFont("Consolas", 30, bold=True)
     title_font = pygame.font.SysFont("Consolas", 52, bold=True)
 
-    gesture = MediaPipeGestureProvider()
-    player = Player(WIDTH, HEIGHT)
-    player_group = pygame.sprite.GroupSingle(player)
-    bullet_group = pygame.sprite.Group()
-    enemy_group = pygame.sprite.Group()
-
     stars = [Star() for _ in range(130)]
+
+    # ── 모드 선택 ──────────────────────────────────────────────
+    mode = run_menu(screen, clock, title_font, big_font, font, stars)
+
+    # ── 모드별 초기화 ──────────────────────────────────────────
+    gesture = MediaPipeGestureProvider()
+
+    if mode == 1:
+        player1 = Player(WIDTH, HEIGHT, init_x=0.5)
+        players = [player1]
+        bullet_groups = [pygame.sprite.Group()]
+    else:
+        player1 = Player(WIDTH, HEIGHT, init_x=0.25)
+        player2 = Player(WIDTH, HEIGHT, init_x=0.75)
+        players = [player1, player2]
+        bullet_groups = [pygame.sprite.Group(), pygame.sprite.Group()]
+
+    player_group = pygame.sprite.Group(*players)
+    enemy_group = pygame.sprite.Group()
     particles = []
 
     score = 0
@@ -157,8 +246,11 @@ def main():
 
         if not game_over:
             gesture.update()
-            player.update(gesture.get_gesture(), bullet_group)
-            bullet_group.update()
+            gestures = gesture.get_gestures()
+            for i, player in enumerate(players):
+                player.update(gestures[i], bullet_groups[i])
+            for bg in bullet_groups:
+                bg.update()
             enemy_group.update()
             for s in stars:
                 s.update()
@@ -171,13 +263,14 @@ def main():
                 for _ in range(spawn_count):
                     enemy_group.add(Enemy(WIDTH, level))
 
-            hits = pygame.sprite.groupcollide(enemy_group, bullet_group, True, True)
-            for e in hits:
-                score += 10 * level
-                kills += 1
-                burst = [(255, 120, 60), (255, 200, 80), (255, 80, 100)]
-                for _ in range(18):
-                    particles.append(Particle(e.rect.centerx, e.rect.centery, random.choice(burst)))
+            burst_colors = [(255, 120, 60), (255, 200, 80), (255, 80, 100)]
+            for bg in bullet_groups:
+                hits = pygame.sprite.groupcollide(enemy_group, bg, True, True)
+                for e in hits:
+                    score += 10 * level
+                    kills += 1
+                    for _ in range(18):
+                        particles.append(Particle(e.rect.centerx, e.rect.centery, random.choice(burst_colors)))
 
             if kills >= kills_to_next:
                 level += 1
@@ -198,7 +291,6 @@ def main():
                 hp = 0
                 game_over = True
 
-        # 화면 흔들림 오프셋
         dx = random.randint(-4, 4) if shake > 0 else 0
         dy = random.randint(-4, 4) if shake > 0 else 0
         if shake > 0:
@@ -209,14 +301,18 @@ def main():
         for s in stars:
             s.draw(game_surf)
         enemy_group.draw(game_surf)
-        bullet_group.draw(game_surf)
+        for bg in bullet_groups:
+            bg.draw(game_surf)
         player_group.draw(game_surf)
-        player.draw_aim(game_surf)
+        for player in players:
+            player.draw_aim(game_surf)
+        if mode == 2:
+            draw_player_label(game_surf, font, players[0], "P1", (100, 180, 255))
+            draw_player_label(game_surf, font, players[1], "P2", (255, 200, 60))
         for p in particles:
             p.draw(game_surf)
-        draw_hud(game_surf, font, big_font, score, hp, level)
+        draw_hud(game_surf, font, big_font, score, hp, level, mode)
 
-        # 웹캠 오버레이 (우하단 160×120)
         if hasattr(gesture, "get_frame"):
             cam_frame = gesture.get_frame()
             if cam_frame is not None:

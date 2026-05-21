@@ -13,13 +13,13 @@ class GestureProvider(ABC):
         pass
 
     @abstractmethod
-    def get_gesture(self) -> dict:
+    def get_gestures(self) -> list:
         """
-        Returns:
+        Returns list of 2 gesture dicts (index 0 = P1 왼쪽, index 1 = P2 오른쪽):
             {
-                "x":    float,  # 손 x 위치 (0.0 ~ 1.0), 캐릭터 좌우 이동에 사용
-                "angle": float, # 조준 각도 (도, 우측=0, 위=90)
-                "fire": bool,   # True 이면 발사
+                "x":     float,  # 손 x 위치 (0.0 ~ 1.0)
+                "angle": float,  # 조준 각도 (도, 우측=0, 위=90)
+                "fire":  bool,   # True 이면 발사
             }
         """
         pass

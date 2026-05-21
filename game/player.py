@@ -7,12 +7,12 @@ class Player(pygame.sprite.Sprite):
     W, H = 44, 52
     FIRE_COOLDOWN = 15
 
-    def __init__(self, screen_w: int, screen_h: int):
+    def __init__(self, screen_w: int, screen_h: int, init_x: float = 0.5):
         super().__init__()
         self.screen_w = screen_w
         self.screen_h = screen_h
         self.image = self._build()
-        self.rect = self.image.get_rect(midbottom=(screen_w // 2, screen_h - 20))
+        self.rect = self.image.get_rect(midbottom=(int(screen_w * init_x), screen_h - 20))
         self.angle = 90.0
         self._cooldown = 0
 

@@ -3,41 +3,45 @@ from gesture_provider import GestureProvider
 
 class MockGestureProvider(GestureProvider):
     """
-    키보드로 손 제스처를 흉내내는 개발용 Mock.
-    실제 MediaPipe 모듈 완성 전까지 게임 로직 개발/테스트에 사용.
+    키보드로 두 플레이어의 손 제스처를 흉내내는 개발용 Mock.
 
-    조작법:
-        A / D       — 캐릭터 좌우 이동
-        방향키 ←/→  — 조준 각도 조절
-        Space       — 발사
+    P1 (왼쪽):  A/D 이동 | ←/→ 각도 | Space 발사
+    P2 (오른쪽): J/L 이동 | ↑/↓ 각도 | Enter 발사
     """
 
     def __init__(self):
-        self._x = 0.5
-        self._angle = 90.0
-        self._fire = False
+        self._states = [
+            {"x": 0.25, "angle": 90.0, "fire": False},
+            {"x": 0.75, "angle": 90.0, "fire": False},
+        ]
 
     def update(self):
         keys = pygame.key.get_pressed()
 
+        s0 = self._states[0]
         if keys[pygame.K_a]:
-            self._x = max(0.0, self._x - 0.01)
+            s0["x"] = max(0.0, s0["x"] - 0.01)
         if keys[pygame.K_d]:
-            self._x = min(1.0, self._x + 0.01)
-
+            s0["x"] = min(1.0, s0["x"] + 0.01)
         if keys[pygame.K_LEFT]:
-            self._angle = (self._angle + 3) % 360
+            s0["angle"] = (s0["angle"] + 3) % 360
         if keys[pygame.K_RIGHT]:
-            self._angle = (self._angle - 3) % 360
+            s0["angle"] = (s0["angle"] - 3) % 360
+        s0["fire"] = bool(keys[pygame.K_SPACE])
 
-        self._fire = bool(keys[pygame.K_SPACE])
+        s1 = self._states[1]
+        if keys[pygame.K_j]:
+            s1["x"] = max(0.0, s1["x"] - 0.01)
+        if keys[pygame.K_l]:
+            s1["x"] = min(1.0, s1["x"] + 0.01)
+        if keys[pygame.K_UP]:
+            s1["angle"] = (s1["angle"] + 3) % 360
+        if keys[pygame.K_DOWN]:
+            s1["angle"] = (s1["angle"] - 3) % 360
+        s1["fire"] = bool(keys[pygame.K_RETURN])
 
-    def get_gesture(self) -> dict:
-        return {
-            "x": self._x,
-            "angle": self._angle,
-            "fire": self._fire,
-        }
+    def get_gestures(self) -> list:
+        return [dict(s) for s in self._states]
 
     def release(self):
         pass
