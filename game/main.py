@@ -11,11 +11,11 @@ from game.enemy import Enemy
 
 WIDTH, HEIGHT = 800, 600
 FPS = 60
-ENEMY_SPAWN_INTERVAL = 90
+ENEMY_SPAWN_INTERVAL_INIT = 90
+ENEMY_SPAWN_INTERVAL_MIN = 16
 
 BG_COLOR = (8, 8, 20)
 TEXT_COLOR = (210, 225, 255)
-
 
 class Star:
     def __init__(self):
@@ -41,7 +41,6 @@ class Star:
     def draw(self, surf):
         b = self.bright
         pygame.draw.circle(surf, (b, b, min(b + 30, 255)), (int(self.x), int(self.y)), self.r)
-
 
 class Particle:
     def __init__(self, x, y, color):
@@ -164,10 +163,13 @@ def main():
             for s in stars:
                 s.update()
 
+            spawn_interval = max(ENEMY_SPAWN_INTERVAL_MIN, ENEMY_SPAWN_INTERVAL_INIT - (level - 1) * 7)
+            spawn_count = 1 + (level - 1) // 4
             spawn_timer += 1
-            if spawn_timer >= ENEMY_SPAWN_INTERVAL:
+            if spawn_timer >= spawn_interval:
                 spawn_timer = 0
-                enemy_group.add(Enemy(WIDTH, level))
+                for _ in range(spawn_count):
+                    enemy_group.add(Enemy(WIDTH, level))
 
             hits = pygame.sprite.groupcollide(enemy_group, bullet_group, True, True)
             for e in hits:

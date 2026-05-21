@@ -14,7 +14,7 @@ class MediaPipeGestureProvider(GestureProvider):
             min_detection_confidence=0.7,
             min_tracking_confidence=0.6,
         )
-        self._cap = cv2.VideoCapture(0)
+        self._cap = cv2.VideoCapture(0, cv2.CAP_AVFOUNDATION)
 
         self._x = 0.5
         self._angle = 90.0

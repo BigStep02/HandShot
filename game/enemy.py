@@ -20,7 +20,7 @@ class Enemy(pygame.sprite.Sprite):
         self.rect = self.image.get_rect(
             midtop=(random.randint(self.SIZE, screen_w - self.SIZE), -self.SIZE)
         )
-        self.speed = self.BASE_SPEED + (level - 1) * 0.3
+        self.speed = self.BASE_SPEED + (level - 1) * 0.45
         self._fy = float(self.rect.y)
 
     @classmethod
